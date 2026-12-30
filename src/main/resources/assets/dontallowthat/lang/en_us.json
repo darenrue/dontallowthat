@@ -1,0 +1,13 @@
+{
+  "itemGroup.dontallowthat": "Example Mod Tab",
+  "block.dontallowthat.example_block": "Example Block",
+  "item.dontallowthat.example_item": "Example Item",
+
+  "dontallowthat.configuration.title": "Dont allow that!!! Configs",
+  "dontallowthat.configuration.section.dontallowthat.common.toml": "Dont allow that!!! Configs",
+  "dontallowthat.configuration.section.dontallowthat.common.toml.title": "Dont allow that!!! Configs",
+  "dontallowthat.configuration.items": "Item List",
+  "dontallowthat.configuration.logDirtBlock": "Log Dirt Block",
+  "dontallowthat.configuration.magicNumberIntroduction": "Magic Number Text",
+  "dontallowthat.configuration.magicNumber": "Magic Number"
+}
