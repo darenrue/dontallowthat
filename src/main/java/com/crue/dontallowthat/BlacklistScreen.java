@@ -42,10 +42,23 @@ public class BlacklistScreen extends Screen {
     private boolean draggingScrollbar;
     private String draftReason = "";
     private boolean texturesDisposed;
+    private final String targetModId;
+    private boolean modalMode;
 
     public BlacklistScreen(Screen lastScreen) {
         super(Component.literal("super specific options"));
         this.lastScreen = lastScreen;
+        this.targetModId = null;
+        this.modalMode = false;
+    }
+
+    public BlacklistScreen(Screen lastScreen, String targetModId) {
+        super(Component.literal("super specific options"));
+        this.lastScreen = lastScreen;
+        this.targetModId = targetModId;
+        this.modalMode = true;
+        this.expandedModId = targetModId;
+        this.draftReason = currentReason(targetModId);
     }
 
     @Override
@@ -53,6 +66,30 @@ public class BlacklistScreen extends Screen {
         clearWidgets();
         int contentLeft = 12;
         int contentWidth = width - 24;
+
+        if (modalMode) {
+            int reasonTop = 124;
+            int footerTop = height - 46;
+            int reasonHeight = Math.max(80, footerTop - reasonTop - 12);
+            reasonInput = new EditBox(font, contentLeft + 16, reasonTop + 38,
+                    contentWidth - 32, reasonHeight - 50, Component.literal("Reason"));
+            reasonInput.setMaxLength(512);
+            reasonInput.setHint(Component.literal("reason"));
+            reasonInput.setValue(draftReason);
+            reasonInput.setResponder(value -> draftReason = value);
+            addRenderableWidget(reasonInput);
+
+            int buttonWidth = 140;
+            addRenderableWidget(Button.builder(Component.literal("save"),
+                    button -> {
+                        ModWatchStore.addToBlacklist(targetModId, reasonInput.getValue());
+                        Minecraft.getInstance().setScreen(lastScreen);
+                    }).bounds(width - 12 - buttonWidth - 148, height - 40, buttonWidth, 24).build());
+            addRenderableWidget(Button.builder(Component.literal("cancel"),
+                    button -> Minecraft.getInstance().setScreen(lastScreen))
+                    .bounds(width - 12 - buttonWidth, height - 40, buttonWidth, 24).build());
+            return;
+        }
 
         addRenderableWidget(Button.builder(Component.literal("super specific options"),
                 button -> {
@@ -157,6 +194,11 @@ public class BlacklistScreen extends Screen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         super.render(graphics, mouseX, mouseY, partialTick);
 
+        if (modalMode) {
+            renderModal(graphics);
+            return;
+        }
+
         int listLeft = 12;
         int listRight = width - 12;
         int listTop = 48;
@@ -226,6 +268,49 @@ public class BlacklistScreen extends Screen {
         }
         String clipped = font.plainSubstrByWidth(description, width);
         graphics.drawString(font, clipped, x, y, 0xD0D0D0);
+    }
+
+    private void renderModal(GuiGraphics graphics) {
+        IModInfo mod = findMod(targetModId);
+        if (mod == null) {
+            graphics.drawCenteredString(font, Component.literal("Selected mod not found"),
+                    width / 2, 30, 0xFF5555);
+            return;
+        }
+
+        int left = 12;
+        int cardTop = 12;
+        int cardWidth = width - 24;
+        int cardHeight = 100;
+        graphics.fill(left, cardTop, left + cardWidth, cardTop + cardHeight, 0xF0404040);
+
+        renderLogo(graphics, mod, left + 12, cardTop + 12, 72);
+        int textLeft = left + 96;
+        int textWidth = cardWidth - 108;
+        graphics.drawString(font, mod.getDisplayName(), textLeft, cardTop + 18, 0xFFFFFF);
+        renderDescription(graphics, mod, textLeft, cardTop + 38, textWidth);
+
+        int reasonTop = 124;
+        int reasonHeight = Math.max(80, height - 46 - reasonTop - 12);
+        graphics.fill(left, reasonTop, left + cardWidth, reasonTop + reasonHeight, 0xF0404040);
+        graphics.drawString(font, Component.literal("reason"), left + 16, reasonTop + 12, 0xFFFFFF);
+    }
+
+    private IModInfo findMod(String modId) {
+        for (IModInfo mod : selectableMods()) {
+            if (mod.getModId().equals(modId)) {
+                return mod;
+            }
+        }
+        ModList modList = ModList.get();
+        if (modList != null) {
+            for (IModInfo mod : modList.getMods()) {
+                if (mod.getModId().equals(modId)) {
+                    return mod;
+                }
+            }
+        }
+        return null;
     }
 
     private void renderOptionsOverlay(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -317,6 +402,9 @@ public class BlacklistScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (modalMode) {
+            return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+        }
         if (mouseY >= 48 && mouseY < height - 44) {
             scrollOffset -= verticalAmount * 24;
             clampScroll();
@@ -328,6 +416,9 @@ public class BlacklistScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (modalMode) {
+            return super.mouseClicked(mouseX, mouseY, button);
+        }
         if (button == 0) {
             int listTop = 48;
             int listBottom = height - 44;
