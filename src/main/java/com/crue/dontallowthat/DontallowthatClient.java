@@ -14,6 +14,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 // This class will not load on dedicated servers. Accessing client side code from here is safe.
@@ -22,6 +23,7 @@ import net.neoforged.neoforge.common.NeoForge;
 @EventBusSubscriber(modid = Dontallowthat.MODID, value = Dist.CLIENT)
 public class DontallowthatClient {
     private static boolean notificationsShown;
+    private static boolean initialAlertShown;
 
     public DontallowthatClient(ModContainer container) {
         // Allows NeoForge to create a config screen for this mod's configs.
@@ -49,16 +51,40 @@ public class DontallowthatClient {
         event.addListener(modWatchButton);
 
         if (!notificationsShown) {
-            notificationsShown = true;
-            for (ModWatchStore.Match match : ModWatchStore.getMatches()) {
-                Component title = Component.literal(match.modId() + " [" + match.severity() + "]");
-                Component reason = Component.literal(match.reason());
-                SystemToast.addOrUpdate(
-                        Minecraft.getInstance().getToasts(),
-                        SystemToast.SystemToastId.PERIODIC_NOTIFICATION,
-                        title,
-                        reason);
-            }
+            showMatchNotifications();
+        }
+    }
+
+    @SubscribeEvent
+    static void onScreenOpening(ScreenEvent.Opening event) {
+        if (initialAlertShown
+                || !(event.getNewScreen() instanceof TitleScreen titleScreen)
+                || ModWatchStore.getMatches().isEmpty()) {
+            return;
+        }
+
+        initialAlertShown = true;
+        event.setNewScreen(new BlacklistAlertScreen(titleScreen, ModWatchStore.getMatches()));
+    }
+
+    @SubscribeEvent
+    static void onClientJoin(ClientPlayerNetworkEvent.LoggingIn event) {
+        showMatchNotifications();
+    }
+
+    private static void showMatchNotifications() {
+        if (notificationsShown) {
+            return;
+        }
+        notificationsShown = true;
+        for (ModWatchStore.Match match : ModWatchStore.getMatches()) {
+            Component title = Component.literal("We found an incompatible mod: " + match.displayName());
+            Component reason = Component.literal(match.reason());
+            SystemToast.addOrUpdate(
+                    Minecraft.getInstance().getToasts(),
+                    SystemToast.SystemToastId.PERIODIC_NOTIFICATION,
+                    title,
+                    reason);
         }
     }
 }
