@@ -1,2 +1,2 @@
 # dontallowthat
-Mod that stops buddy mods from entering
+Mod that stops buggy mods from entering
