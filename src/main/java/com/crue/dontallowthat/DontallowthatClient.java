@@ -75,7 +75,7 @@ public class DontallowthatClient {
         buttonX = Math.max(6, buttonX);
 
         modListBlockButton = Button.builder(
-                Component.literal("block mod for further use"),
+                Component.literal("flag mod"),
                 button -> openSelectedMod(modListScreen))
                 .bounds(buttonX, buttonY, buttonWidth, buttonHeight)
                 .build();
@@ -102,9 +102,9 @@ public class DontallowthatClient {
         if (selectable && ModWatchStore.isBlacklisted(modId)) {
             modListBlockButton.setMessage(Component.literal("unblock mod"));
         } else if (selectable) {
-            modListBlockButton.setMessage(Component.literal("block mod for further use"));
+            modListBlockButton.setMessage(Component.literal("flag mod"));
         } else {
-            modListBlockButton.setMessage(Component.literal("block mod for further use"));
+            modListBlockButton.setMessage(Component.literal("flag mod"));
         }
     }
 
